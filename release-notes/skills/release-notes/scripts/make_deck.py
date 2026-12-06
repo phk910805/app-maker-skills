@@ -241,6 +241,13 @@ def changed_past_entries(data: Path, releases: list) -> list[str] | None:
     except ValueError:
         return None
 
+    # 맨 위(가장 새) 배포는 "지금 배포"라 출시 전후로 고칠 수 있다(빌드 번호·배포일을 채우고 그림을 더하는 등).
+    # 그 위에 새 배포가 올라오는 순간부터 지난 배포가 되어 고정된다. 맨 위는 버전으로 알아본다.
+    def ver(r) -> str:
+        return s(r.get("version")) if isinstance(r, dict) else ""
+    if old_releases and releases and ver(old_releases[0]) and ver(old_releases[0]) == ver(releases[0]):
+        old_releases, releases = old_releases[1:], releases[1:]
+
     before, now = snapshot(old_releases), snapshot(releases)
     changes: list[str] = []
     for name, o in before.items():
