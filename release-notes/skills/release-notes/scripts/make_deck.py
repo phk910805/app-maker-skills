@@ -245,7 +245,10 @@ def changed_past_entries(data: Path, releases: list) -> list[str] | None:
     # 그 위에 새 배포가 올라오는 순간부터 지난 배포가 되어 고정된다. 맨 위는 버전으로 알아본다.
     def ver(r) -> str:
         return s(r.get("version")) if isinstance(r, dict) else ""
-    if old_releases and releases and ver(old_releases[0]) and ver(old_releases[0]) == ver(releases[0]):
+    # 같은 버전의 새 빌드가 위에 올라와 옛 맨 위가 아래로 밀렸으면(그 열쇠가 아래에 그대로 있으면) 건너뛰지 않는다.
+    pushed_down = old_releases and key(old_releases[0]) in {key(r) for r in releases[1:] if isinstance(r, dict)}
+    if (old_releases and releases and ver(old_releases[0]) and ver(old_releases[0]) == ver(releases[0])
+            and not pushed_down):
         old_releases, releases = old_releases[1:], releases[1:]
 
     before, now = snapshot(old_releases), snapshot(releases)

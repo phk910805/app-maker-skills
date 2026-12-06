@@ -58,7 +58,7 @@ zip 하나에 스킬 하나입니다. 자동 업데이트는 없습니다.
    - 하나씩: `https://github.com/phk910805/app-maker-skills/releases/latest/download/<스킬>.zip` (예: [fresh-review.zip](https://github.com/phk910805/app-maker-skills/releases/latest/download/fresh-review.zip))
    - 전부: [all-skills.zip](https://github.com/phk910805/app-maker-skills/releases/latest/download/all-skills.zip)을 받아 풀면 스킬 zip 여덟이 나옵니다. **풀어서 하나씩 올리세요.** `all-skills.zip`을 그대로 올리면 안 됩니다.
 2. claude.ai의 설정 → Skills에서 zip을 올립니다.
-3. [CHANGELOG.md](CHANGELOG.md)의 맨 위 날짜가 바뀌면 다시 받아 올립니다.
+3. [CHANGELOG.md](CHANGELOG.md)의 맨 위 항목(날짜나 차례)이 바뀌면 다시 받아 올립니다.
 
 ### 폴더 복사
 
