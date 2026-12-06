@@ -1,0 +1,7 @@
+{
+  "name": "qa-sheet",
+  "description": "QA 항목과 결과를 md 정본에 쌓고, 배포할 때 테스트 케이스 탭과 빌드별 결과 탭이 있는 QA 시트로 옮깁니다.",
+  "author": {
+    "name": "phk910805"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "screen-flow-map",
+  "description": "실제 화면 캡처를 선으로 이은 화면 흐름 페이지를 만들고, 빠진 화면을 찾고, 배포 버전마다 굳힙니다.",
+  "author": {
+    "name": "phk910805"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "name": "app-maker-skills",
+  "owner": {
+    "name": "phk910805"
+  },
+  "description": "앱 만드는 사람을 위한 기능명세서·이벤트 텍소노미·CRM·QA 시트, 화면 흐름 페이지, 코드 리뷰, 릴리즈 노트 스킬",
+  "plugins": [
+    {
+      "name": "feature-spec-sheet",
+      "source": "./feature-spec-sheet",
+      "description": "기능명세서와 변경 이력을 md 정본으로 쓰고, 배포할 때 Google 시트(또는 엑셀) 탭으로 옮깁니다."
+    },
+    {
+      "name": "event-taxonomy-sheet",
+      "source": "./event-taxonomy-sheet",
+      "description": "행동 기록 이벤트의 이름·프로퍼티·공통 프로퍼티를 설계하고, 배포할 때 텍소노미 시트로 옮깁니다."
+    },
+    {
+      "name": "crm-sheet",
+      "source": "./crm-sheet",
+      "description": "CRM 캠페인·세그먼트·규칙·단계를 이벤트 이름으로 설계해 시트로 관리합니다."
+    },
+    {
+      "name": "qa-sheet",
+      "source": "./qa-sheet",
+      "description": "QA 항목과 결과를 md 정본에 쌓고, 배포할 때 테스트 케이스 탭과 빌드별 결과 탭이 있는 QA 시트로 옮깁니다."
+    },
+    {
+      "name": "screen-flow-map",
+      "source": "./screen-flow-map",
+      "description": "실제 화면 캡처를 선으로 이은 화면 흐름 페이지를 만들고, 빠진 화면을 찾고, 배포 버전마다 굳힙니다."
+    },
+    {
+      "name": "fresh-review",
+      "source": "./fresh-review",
+      "description": "대화를 모르는 새 리뷰어로 코드를 보고, 근거를 맞춰 보고, 검사를 다시 돌려 🟠 Major 0일 때만 넘기는 리뷰입니다."
+    },
+    {
+      "name": "release-notes",
+      "source": "./release-notes",
+      "description": "배포할 때마다 나간 수정을 한 건씩 왜·무엇을·어떻게·날짜 한 줄과 핵심 스크린샷으로 슬라이드 한 장에 남깁니다."
+    },
+    {
+      "name": "all",
+      "source": "./all",
+      "description": "스킬 일곱을 한 번에 설치합니다."
+    }
+  ]
+}

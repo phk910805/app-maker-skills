@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>책갈피 화면 흐름</title>
+<style>
+/* 화면 흐름 페이지.
+   위: 버전 고르기와 경우 목록. 아래: 왼쪽에서 오른쪽으로 뻗는 화면 나무(가지 = 갈리는 조건).
+   고칠 곳은 아래 스크립트의 DATA-BEGIN … DATA-END 구간뿐이다. 그리는 코드와 이 스타일은 손대지 않아도 된다. */
+:root{
+  --bg:#f6f6fa; --surface:#ffffff; --ink:#191b24; --sub:#5a5e6f; --line:#d9dbe6; --wire:#8b8fa3;
+  --accent:#4a5bd8; --on-accent:#ffffff; --accent-soft:#e9ebfd; --sys:#eef0f5;
+  --warn:#a35606; --warn-soft:#fdf1e0; --next:#8a45c9; --next-soft:#f3e8fc;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Segoe UI",sans-serif;
+  --unit:190px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#12131a; --surface:#1b1d27; --ink:#eceef6; --sub:#a3a8ba; --line:#30333f; --wire:#6f7488;
+  --accent:#8e9bff; --on-accent:#12131a; --accent-soft:#262a4d; --sys:#232631;
+  --warn:#f0a94e; --warn-soft:#3a2a12; --next:#c595f2; --next-soft:#30203f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#12131a; --surface:#1b1d27; --ink:#eceef6; --sub:#a3a8ba; --line:#30333f; --wire:#6f7488;
+  --accent:#8e9bff; --on-accent:#12131a; --accent-soft:#262a4d; --sys:#232631;
+  --warn:#f0a94e; --warn-soft:#3a2a12; --next:#c595f2; --next-soft:#30203f; color-scheme:dark }
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55}
+.wrap{padding-block:20px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:0 0 8px}
+h1{font-size:24px;margin:0;text-wrap:balance}
+.ver{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer;max-width:100%}
+.verline{width:fit-content;max-width:min(100%,72ch);font-size:13px;line-height:1.45;color:var(--sub);background:var(--sys);border-left:3px solid var(--line);border-radius:6px;padding:6px 10px;margin:0 0 12px}
+.verline.rel{color:var(--ink);background:var(--accent-soft);border-left-color:var(--accent);font-weight:600}
+.verline.err{color:var(--ink);background:var(--warn-soft);border-left-color:var(--warn)}
+.verline .vnote{font-weight:400;color:var(--sub)}
+.lede{color:var(--sub);margin:0 0 20px;max-width:68ch}
+.lede code{font-family:var(--mono);font-size:.9em}
+.page{display:grid;grid-template-columns:212px minmax(0,1fr);gap:26px;align-items:start}
+.page > section{min-width:0}
+.page.folded{grid-template-columns:minmax(0,1fr)}
+.page.folded nav{display:none}
+nav{position:sticky;top:12px;display:flex;flex-direction:column;gap:14px}
+nav h3{font-size:11.5px;font-weight:600;letter-spacing:.06em;color:var(--sub);margin:0 0 4px 10px}
+nav .grp{display:flex;flex-direction:column;gap:2px}
+nav button{font:inherit;font-size:14px;text-align:left;color:var(--ink);background:transparent;border:0;border-radius:9px;padding:7px 10px;cursor:pointer;line-height:1.3}
+nav button:hover{background:var(--surface)}
+nav button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);font-weight:600}
+.topbar{display:flex;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap}
+.fold{font:inherit;font-size:13px;color:var(--sub);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer}
+.tools{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;margin-left:auto}
+.tools button,.tools .pct,.tools select{font:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 11px;cursor:pointer;line-height:1.2}
+.tools .pct{cursor:default;min-width:52px;text-align:center;font-variant-numeric:tabular-nums;color:var(--sub)}
+.tools button:disabled{opacity:.5;cursor:default}
+.tools .gap{width:8px}
+button:focus-visible,select:focus-visible,.canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pick{display:none;margin-bottom:16px}
+.pick select{width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.crumb{font-size:12.5px;color:var(--sub);margin:0 0 2px}
+h2{font-size:19px;margin:0 0 4px}
+.desc{color:var(--sub);margin:0 0 14px;max-width:70ch}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12.5px;color:var(--sub);margin-bottom:14px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:18px;height:12px;border-radius:4px;border:1.5px solid var(--wire);background:var(--surface)}
+.sw.pend{border-style:dashed} .sw.sys{border-style:dashed;background:var(--sys)}
+.sw.out{border-style:dotted;border-radius:999px}
+.sw.warn{border-color:var(--warn);background:var(--warn-soft)} .sw.next{border-color:var(--next);border-style:dashed;background:var(--next-soft)}
+.canvas{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 20px 26px}
+.flow{display:flex;align-items:flex-start;min-width:min-content}
+.stat{font-size:12.5px;color:var(--sub);margin:8px 0 0;font-variant-numeric:tabular-nums}
+.foot{color:var(--sub);font-size:12.5px;margin-top:14px;max-width:80ch}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:18px}
+.pager button{font:inherit;font-size:14px;color:var(--accent);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
+.pager button:disabled{opacity:.4;cursor:default}
+@media (max-width: 820px){ .page{grid-template-columns:minmax(0,1fr)} nav{display:none} .pick{display:block} .fold{display:none} .tools{margin-left:0} }
+
+/* 나무와 이음선. 선은 모든 칸의 위에서 34px 자리에 닿는다. */
+.node{display:flex;align-items:flex-start;flex:none}
+.stub{flex:none;width:16px;border-top:1.5px solid var(--wire);margin-top:34px}
+.kids{display:flex;flex-direction:column;flex:none}
+.branch{display:flex;align-items:flex-start;position:relative;padding-bottom:24px}
+.branch:last-child{padding-bottom:0}
+.branch::before{content:"";position:absolute;left:0;top:0;bottom:0;border-left:1.5px solid var(--wire)}
+.branch:first-child::before{top:34px}
+.branch:last-child::before{bottom:auto;height:35.5px}
+.branch:first-child:last-child::before{display:none}
+.edge{flex:none;width:128px;height:68px;position:relative}
+.edge::before{content:"";position:absolute;left:0;right:7px;top:34px;border-top:1.5px solid var(--wire)}
+.edge::after{content:"";position:absolute;right:0;top:29.5px;border-left:8px solid var(--wire);border-top:5px solid transparent;border-bottom:5px solid transparent}
+.edge span{position:absolute;left:9px;right:12px;top:41px;font-size:11.5px;line-height:1.35;color:var(--sub)}
+.edge.warn::before{border-top-color:var(--warn)} .edge.warn::after{border-left-color:var(--warn)} .edge.warn span{color:var(--warn)}
+.edge.next::before{border-top-color:var(--next);border-top-style:dashed} .edge.next::after{border-left-color:var(--next)} .edge.next span{color:var(--next)}
+
+/* 화면 칸 */
+.unit{flex:none;width:var(--unit)}
+.ph{border:1.5px solid var(--wire);border-radius:20px;background:var(--bg);overflow:hidden}
+.ph.sys{border-style:dashed;background:var(--sys)}
+.ph.img{background:var(--surface)}
+.ph.pending{border-style:dashed;background:var(--surface)}
+.ph.pending .ph-b{min-height:120px;justify-content:center}
+.ph.next{border-color:var(--next);border-style:dashed}
+.ph-h{min-height:26px;padding:3px 8px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 6px;border-bottom:1px solid var(--line);font-size:11px;font-weight:600;color:var(--sub);text-align:center}
+.ph-h i{font-style:normal;font-weight:500;font-size:10px;border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.ph-h i.none{border-style:dashed}
+.ph-h b.code{font-family:var(--mono);font-weight:600;font-size:10px;color:var(--accent);background:var(--accent-soft);border-radius:4px;padding:1px 5px;flex:none}
+.ph-b{display:flex;flex-direction:column;gap:6px;padding:10px;min-height:150px}
+.w-h{font-size:13px;font-weight:700;line-height:1.3}
+.w-p{font-size:11px;line-height:1.4;color:var(--sub)}
+.w-btn,.w-btn2{font-size:11.5px;font-weight:600;text-align:center;border-radius:9px;padding:7px 6px;line-height:1.25}
+.w-btn{background:var(--accent);color:var(--on-accent)}
+.w-btn2{border:1px solid var(--wire);color:var(--ink)}
+.w-row{display:flex;justify-content:space-between;gap:6px;font-size:11px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 7px}
+.w-row b{font-weight:600} .w-row em{font-style:normal;color:var(--sub);text-align:right}
+.w-input{font-size:11px;color:var(--sub);border:1px dashed var(--wire);border-radius:8px;padding:6px 7px;background:var(--surface)}
+.w-bar{height:9px;border-radius:5px;background:var(--line)}
+.w-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.w-grid span{aspect-ratio:1;background:var(--line);border-radius:3px}
+.w-toast{font-size:11px;background:var(--ink);color:var(--bg);border-radius:999px;padding:5px 9px;text-align:center}
+.w-code{font-family:var(--mono);font-size:17px;font-weight:700;letter-spacing:.1em;text-align:center}
+.shot{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;line-height:0}
+.shot img{display:block;width:100%;height:auto}
+.cap{font-size:11.5px;line-height:1.4;color:var(--sub);margin-top:6px}
+.badge{display:inline-block;font-size:10.5px;font-weight:600;border-radius:5px;padding:1px 6px;margin-top:6px}
+.badge.next{background:var(--next-soft);color:var(--next)} .badge.warn,.badge.old{background:var(--warn-soft);color:var(--warn)}
+.evt{flex:none;width:158px;margin-top:12px;border:1.5px dotted var(--wire);border-radius:14px;padding:9px 10px;font-size:12px;line-height:1.4;background:var(--surface)}
+.evt.warn{border-color:var(--warn);background:var(--warn-soft)} .evt.next{border-color:var(--next);background:var(--next-soft)}
+
+/* 크게 보기 */
+.light{position:fixed;inset:0;z-index:50;background:rgba(10,11,16,.84);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
+.light figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px;max-height:100%}
+.light img{max-height:calc(100vh - 110px);max-width:100%;border-radius:18px;background:#fff}
+.light figcaption{color:#f2f3f8;font-size:13px;text-align:center;max-width:46ch}
+.light button{font:inherit;font-size:13px;color:#f2f3f8;background:transparent;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:5px 14px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head"><h1 id="apptitle">책갈피 화면 흐름</h1><select id="ver" class="ver" aria-label="버전"><option value="work">작업 중</option></select></div>
+  <p class="verline" id="verline" aria-live="polite">지금 만들고 있는 판입니다.</p>
+  <p class="lede" id="lede"></p>
+  <div class="page" id="page">
+    <nav id="nav" aria-label="경우 고르기"></nav>
+    <section>
+      <div class="topbar">
+        <button type="button" class="fold" id="fold" aria-expanded="true" aria-controls="nav">◀ 목록 접기</button>
+        <div class="tools" role="group" aria-label="흐름 그림 배율과 저장">
+          <button type="button" id="zout" aria-label="작게">－</button><span class="pct" id="zpct">100%</span><button type="button" id="zin" aria-label="크게">＋</button><button type="button" id="zfit">맞춤</button>
+          <span class="gap"></span>
+          <select id="quality" aria-label="PNG 화질"><option value="1">1배</option><option value="2" selected>2배</option><option value="3">3배</option></select><button type="button" id="save">PNG로 저장</button>
+        </div>
+      </div>
+      <div class="pick"><label for="pick" class="crumb">경우 고르기</label><select id="pick"></select></div>
+      <p class="crumb" id="crumb"></p>
+      <h2 id="title"></h2>
+      <p class="desc" id="desc"></p>
+      <div class="legend">
+        <span><i class="sw"></i>실제 화면 캡처</span>
+        <span><i class="sw pend"></i>캡처 예정이거나 그린 화면</span>
+        <span><i class="sw sys"></i>그린 OS·스토어 화면</span>
+        <span><i class="sw out"></i>화면 밖에서 일어나는 일</span>
+        <span><i class="sw warn"></i>막힘·주의</span>
+        <span><i class="sw next"></i><span id="lg-next">다음 버전에서 바뀜</span></span>
+      </div>
+      <div class="canvas" tabindex="0" aria-label="화면 흐름 그림"><div class="flow" id="flow"></div></div>
+      <p class="stat" id="stat" aria-live="polite"></p>
+      <p class="foot" id="foot"></p>
+      <div class="pager"><button type="button" id="prev">← 앞 경우</button><button type="button" id="next">다음 경우 →</button></div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+  /*DATA-BEGIN*/
+  // ── 데이터 구간 ──────────────────────────────────────────────────────────
+  // 이 표지부터 DATA-END 표지까지가 "작업 중" 판의 데이터다. 마지막에 WORK 하나를 만든다.
+  // freeze.mjs·check.mjs가 이 구간만 떼어 node로 돌린다. 그래서 여기서는 document·window를 쓰지 않는다.
+  // WORK는 JSON으로 바꿔도 같아야 한다(함수·undefined를 넣지 않는다).
+  //
+  // 칸 만드는 함수
+  //   I(파일, 이름, 설명, 옵션)        실제 캡처. 파일은 img/ 아래 이름(확장자 포함). 파일이 없으면 "캡처 예정" 상자로 보인다.
+  //   W(종류, 이름, 조각, 설명, 옵션)  캡처가 없어 그린 화면. 종류 "app"(앱 화면) | "sys"(OS·스토어가 띄우는 화면)
+  //   D(제목, 버튼들, 설명, 옵션)      그린 OS 창(권한 창·확인 창). W("sys", …)의 줄임
+  //   V(글, 색)                        화면 밖에서 일어나는 일(알림 도착, 서버 처리, 7일 뒤 등)
+  //   N(칸, 가지들)                    나무의 마디. 가지 하나 = [선 아래 글, 마디, 색]
+  // 옵션: "next" | "warn" | "old" 하나, 또는 {mark:"next", id:"S3", device:true}
+  //   mark  next = 다음 버전에서 바뀜(보라 점선) · warn = 막힘·주의(주황) · old = 캡처 속 글이 옛것
+  //   id    coverage.tsv의 id. 화면 머리에 작은 칩으로 보인다
+  //   device 기기에서만 찍을 수 있는 화면(OS 창, 결제창 등). 캡처 예정 상자에 "기기에서 찍을 예정"으로 보인다
+  // 색(가지·V): "" 기본 · "warn" 막힘 · "next" 다음 버전
+  // 그린 화면의 조각: ["h",제목] ["p",글] ["btn",주 버튼] ["btn2",보조 버튼] ["row",왼쪽,오른쪽] ["input",자리 글]
+  //                   ["grid"] ["bar"] ["toast",글] ["code",큰 글자]
+  function pack(r, o){ o = typeof o === "string" ? {mark:o} : (o || {}); r.mark = o.mark || null; r.id = o.id || ""; if (o.device) r.device = true; return r; }
+  function I(file, name, cap, o){ return pack({t:"i", src:"img/" + file, name:name, cap:cap || ""}, o); }
+  function W(kind, name, els, cap, o){ return pack({t:"w", kind:kind, name:name, els:els || [], cap:cap || ""}, o); }
+  function D(title, btns, cap, o){ return W("sys", title, [["h", title]].concat((btns || []).map(function(b){ return ["btn2", b]; })), cap, o); }
+  function V(text, tone){ return {t:"v", text:text, tone:tone || ""}; }
+  function N(item, kids){ return {item:item, kids:kids || []}; }
+
+  // 제목 아래 설명(HTML 가능)
+  var LEDE = "왼쪽에서 경우를 고르면 그때 뜨는 화면이 왼쪽에서 오른쪽 순서로 이어집니다. 선 아래 글은 그 길로 가는 조건이나 누르는 것입니다. 화면을 누르면 크게 보입니다. 점선 상자는 아직 캡처가 없는 자리이고, 보라색은 다음 버전에서 바뀌는 곳입니다. 화면 머리의 칩(예 S2)은 <code>coverage.tsv</code>의 id입니다.";
+
+  // 경우 = 사용자가 겪는 한 흐름. 아래 둘은 예시다(독서 기록 앱 "책갈피"). 지우고 자기 앱의 경우로 바꾼다.
+  var CASES = [
+    { id:"first-run", name:"처음 켤 때", desc:"새로 설치해 처음 켜는 순간입니다. 알림 권한을 어떻게 주는지에 따라 갈립니다.",
+      foot:"소개 화면은 설치마다 한 번만 뜹니다. 다시 켜면 바로 서재입니다.",
+      root: N(I("15-intro.jpg", "소개", "'시작하기'를 누르면 알림 권한을 묻습니다."), [
+        ["시작하기", N(D("알림 권한 창", ["허용", "허용 안 함"], "OS가 띄웁니다. 독서 목표 알림에 씁니다.", {id:"PM1", device:true}), [
+          ["허용", N(I("15-library-empty.jpg", "서재 (빈)", "'첫 책을 담아 보세요'와 '책 추가' 버튼", {id:"S2"}), [
+            ["독서 목표 정하기", N(W("app", "독서 목표", [["h", "한 달에 몇 권?"], ["row", "2권", "추천"], ["row", "4권", ""], ["btn", "정하기"]], "목표를 정하면 서재 위에 진행 막대가 생깁니다.", "next")), "next"]
+          ])],
+          ["허용 안 함", N(V("서재 (빈)로 갑니다. 목표 알림은 설정에서 다시 켤 수 있습니다."))]
+        ])]
+      ]) },
+
+    { id:"add-book", name:"책 추가", desc:"서재에서 책을 찾아 담는 길입니다. 구독 없이는 20권까지 담을 수 있습니다.",
+      foot:"책을 담으면 서재 맨 위에 보입니다. 읽은 쪽수 기록은 '쪽수 기록' 경우에서 이어집니다.",
+      root: N(I("15-library.jpg", "서재", "", {id:"S2"}), [
+        ["＋ 책 추가", N(I("15-search.jpg", "책 검색", "제목·저자·ISBN으로 찾습니다.", {id:"S3"}), [
+          ["결과에서 책을 고름", N(I("15-book-detail.jpg", "책 상세", "'서재에 담기' 버튼"), [
+            ["서재에 담기", N(V("서재로 돌아가고 토스트 '서재에 담았어요'가 2초 뜹니다."))],
+            ["이미 20권 · 구독 없음", N(W("app", "구독 결제 화면", [["h", "책갈피 플러스"], ["p", "책을 끝없이 담고 독서 통계를 봅니다"], ["btn", "월 2,500원으로 시작"], ["btn2", "나중에"]], "", "warn"), [
+              ["구독 시작", N(D("스토어 결제창", ["구독"], "스토어가 띄웁니다.", {device:true}))],
+              ["나중에", N(V("서재로 돌아감. 책은 담기지 않습니다.", "warn")), "warn"]
+            ]), "warn"]
+          ])],
+          ["결과 없음", N(I("15-search-empty.jpg", "책 검색 (결과 없음)", "'찾는 책이 없어요 · 직접 입력하기'"))],
+          ["인터넷 끊김", N(V("'인터넷에 연결되어 있지 않아요' 안내", "warn")), "warn"]
+        ])]
+      ]) }
+  ];
+
+  // 왼쪽 목록의 묶음과 순서. 모든 경우가 어느 한 묶음에 들어가야 목록에 보인다.
+  var GROUPS = [
+    ["처음 쓰기", ["first-run"]],
+    ["서재", ["add-book"]]
+  ];
+
+  // label: 버전 고르기 맨 위에 보이는 이름 · nextLabel: 보라 표시의 글 · unitWidth: 화면 칸 너비(px, 휴대폰 190 · 태블릿·웹 260~320)
+  var WORK = {id:"work", label:"1.4 작업 중", lede:LEDE, nextLabel:"다음 버전에서 바뀜", unitWidth:190, groups:GROUPS, cases:CASES};
+  /*DATA-END*/
+
+  // ── 그리는 코드 ──────────────────────────────────────────────────────────
+  // 데이터는 지금 고른 묶음 DATA(작업 중이면 WORK, 배포 버전이면 versions/<버전>.json)에서만 읽는다.
+  var DATA = WORK, curCase = "", ORDER = [], renderTicket = 0, waits = [];
+  function $(id){ return document.getElementById(id); }
+  var store = {
+    get: function(k){ try { return localStorage.getItem("flowmap." + k); } catch (e) { return null; } },
+    set: function(k, v){ try { localStorage.setItem("flowmap." + k, v); } catch (e) {} }
+  };
+  function el(tag, cls, html){ var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;"}[c]; }); }
+  function markText(m){ return m === "next" ? (DATA.nextLabel || "다음 버전에서 바뀜") : m === "warn" ? "막힘·주의" : m === "old" ? "캡처 속 글이 옛것" : ""; }
+
+  function piece(x){
+    var k = x[0], a = x[1];
+    if (k === "row") return el("div", "w-row", "<b>" + esc(a) + "</b><em>" + esc(x[2]) + "</em>");
+    if (k === "grid") return el("div", "w-grid", new Array(7).join("<span></span>"));
+    if (k === "bar") return el("div", "w-bar");
+    var cls = {h:"w-h", p:"w-p", btn:"w-btn", btn2:"w-btn2", input:"w-input", toast:"w-toast", code:"w-code"}[k];
+    return el("div", cls || "w-p", esc(a));
+  }
+  function head(it, tag){
+    return el("div", "ph-h", (it.id ? '<b class="code">' + esc(it.id) + "</b>" : "") + "<span>" + esc(it.name) + "</span>" + (tag ? '<i class="none">' + esc(tag) + "</i>" : ""));
+  }
+  function addBadge(u, it){ var t = markText(it.mark); if (t) u.appendChild(el("span", "badge " + it.mark, esc(t))); }
+
+  var light = null;
+  function closeLight(){ if (light) { light.remove(); light = null; } }
+  function openLight(it){
+    closeLight();
+    light = el("div", "light"); light.setAttribute("role", "dialog"); light.setAttribute("aria-label", it.name);
+    var fig = el("figure"), im = el("img"); im.src = it.src; im.alt = it.name; fig.appendChild(im);
+    fig.appendChild(el("figcaption", null, (it.id ? esc(it.id) + " · " : "") + "<b>" + esc(it.name) + "</b>" + (it.cap ? "<br>" + esc(it.cap) : "")));
+    var b = el("button", null, "닫기"); b.type = "button"; fig.appendChild(b);
+    light.appendChild(fig); light.addEventListener("click", closeLight); document.body.appendChild(light); b.focus();
+  }
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeLight(); });
+
+  function drawItem(it, tally){
+    if (it.t === "v") { tally.v++; return el("div", "evt" + (it.tone ? " " + it.tone : ""), esc(it.text)); }
+    var u = el("div", "unit"), ph, next = it.mark === "next" ? " next" : "";
+    if (it.t === "i") {
+      ph = el("div", "ph img" + next);
+      var h = head(it); ph.appendChild(h);
+      var b = el("button", "shot"); b.type = "button"; b.setAttribute("aria-label", it.name + " 크게 보기");
+      var im = new Image(); im.alt = it.name; im.decoding = "async";
+      var cap = it.cap ? el("div", "cap", esc(it.cap)) : null;
+      // 그림 파일이 없으면 "캡처 예정" 상자로 바꾼다.
+      waits.push(new Promise(function(res){
+        im.onload = function(){ tally.ok++; res(); };
+        im.onerror = function(){
+          tally.missing++;
+          ph.className = "ph pending" + next;
+          h.appendChild(el("i", "none", it.device ? "기기에서 찍을 예정" : "캡처 예정"));
+          var body = el("div", "ph-b"); body.appendChild(el("div", "w-p", esc(it.cap || "이 화면의 캡처를 준비하고 있습니다.")));
+          b.replaceWith(body); if (cap) cap.remove();
+          res();
+        };
+      }));
+      im.src = it.src;
+      b.appendChild(im); b.addEventListener("click", function(){ openLight(it); });
+      ph.appendChild(b); u.appendChild(ph); if (cap) u.appendChild(cap); addBadge(u, it);
+      return u;
+    }
+    tally.w++;
+    ph = el("div", "ph" + (it.kind === "sys" ? " sys" : "") + next);
+    ph.appendChild(head(it, it.kind === "sys" ? "OS · 그림" : "그림"));
+    var body = el("div", "ph-b"); (it.els || []).forEach(function(x){ body.appendChild(piece(x)); }); ph.appendChild(body);
+    u.appendChild(ph); if (it.cap) u.appendChild(el("div", "cap", esc(it.cap))); addBadge(u, it);
+    return u;
+  }
+  function drawNode(n, tally){
+    var box = el("div", "node"); box.appendChild(drawItem(n.item, tally));
+    if (n.kids && n.kids.length) {
+      box.appendChild(el("div", "stub"));
+      var kids = el("div", "kids");
+      n.kids.forEach(function(k){
+        var br = el("div", "branch"), ed = el("div", "edge" + (k[2] ? " " + k[2] : ""));
+        ed.appendChild(el("span", null, esc(k[0]))); br.appendChild(ed); br.appendChild(drawNode(k[1], tally)); kids.appendChild(br);
+      });
+      box.appendChild(kids);
+    }
+    return box;
+  }
+
+  var nav = $("nav"), flow = $("flow"), pick = $("pick"), stat = $("stat");
+  function byId(id){ return (DATA.cases || []).filter(function(x){ return x.id === id; })[0]; }
+  function groupOf(id){ var gs = DATA.groups || []; for (var i = 0; i < gs.length; i++) { if (gs[i][1].indexOf(id) >= 0) return gs[i][0]; } return ""; }
+  function show(id){
+    var c = byId(id) || (DATA.cases || [])[0];
+    if (!c) { $("title").textContent = "경우가 없습니다"; flow.textContent = ""; return; }
+    $("title").textContent = c.name; $("desc").textContent = c.desc || ""; $("foot").textContent = c.foot || "";
+    $("crumb").textContent = groupOf(c.id);
+    curCase = c.id; waits = []; flow.textContent = "";
+    var tally = {ok:0, missing:0, w:0, v:0}, ticket = ++renderTicket;
+    flow.appendChild(drawNode(c.root, tally));
+    stat.textContent = "";
+    Promise.all(waits).then(function(){
+      if (ticket !== renderTicket) return;
+      stat.textContent = "이 경우: 캡처 " + tally.ok + " · 캡처 예정 " + tally.missing + " · 그린 화면 " + tally.w + " · 화면 밖 " + tally.v;
+    });
+    Array.prototype.forEach.call(nav.querySelectorAll("button"), function(b){ b.setAttribute("aria-pressed", b.dataset.id === c.id ? "true" : "false"); });
+    if (pick.value !== c.id) pick.value = c.id;
+    var k = ORDER.indexOf(c.id), prev = $("prev"), nextB = $("next");
+    prev.disabled = k <= 0; nextB.disabled = k < 0 || k >= ORDER.length - 1;
+    prev.onclick = function(){ go(ORDER[k - 1]); }; nextB.onclick = function(){ go(ORDER[k + 1]); };
+    flow.parentNode.scrollLeft = 0;
+  }
+  function go(id){ if (!id) return; try { history.replaceState(null, "", "#" + encodeURIComponent(id)); } catch (e) {} show(id); }
+  function hashId(){ try { return decodeURIComponent((location.hash || "").slice(1)); } catch (e) { return ""; } }
+  function buildNav(){
+    nav.textContent = ""; pick.textContent = ""; ORDER = [];
+    (DATA.groups || []).forEach(function(g){
+      var ids = (g[1] || []).filter(function(id){ return !!byId(id); }); if (!ids.length) return;
+      var box = el("div", "grp"); box.appendChild(el("h3", null, esc(g[0])));
+      var og = el("optgroup"); og.label = g[0];
+      ids.forEach(function(id){
+        var c = byId(id); ORDER.push(c.id);
+        var b = el("button", null, esc(c.name)); b.type = "button"; b.dataset.id = c.id;
+        b.addEventListener("click", function(){ go(c.id); }); box.appendChild(b);
+        var o = el("option", null, esc(c.name)); o.value = c.id; og.appendChild(o);
+      });
+      nav.appendChild(box); pick.appendChild(og);
+    });
+  }
+  pick.addEventListener("change", function(){ go(pick.value); });
+  window.addEventListener("hashchange", function(){ show(hashId()); });
+  var page = $("page"), fold = $("fold");
+  function setFold(f){ page.classList.toggle("folded", f); fold.setAttribute("aria-expanded", f ? "false" : "true"); fold.textContent = f ? "▶ 목록 펴기" : "◀ 목록 접기"; store.set("fold", f ? "1" : "0"); }
+  fold.addEventListener("click", function(){ setFold(!page.classList.contains("folded")); });
+  if (store.get("fold") === "1") setFold(true);
+
+  // ── 버전 ── 맨 위는 이 파일의 작업 중 판(WORK), 그 아래는 versions/index.json의 배포 버전(새것부터).
+  // 고른 버전은 이 브라우저에만 남는다. index.json이 없거나 못 읽으면(파일로 열었을 때 등) 작업 중 판만 보인다.
+  var verSel = $("ver"), verline = $("verline"), VERS = [], LOADED = {work: WORK}, verTicket = 0;
+  function verEntry(id){ for (var i = 0; i < VERS.length; i++) { if (VERS[i].id === id) return VERS[i]; } return null; }
+  function setLine(text, tone, note){ verline.className = "verline" + (tone ? " " + tone : ""); verline.textContent = text; if (note) verline.appendChild(el("span", "vnote", " " + esc(note))); }
+  function describe(){
+    if (DATA.id === "work") { setLine(VERS.length ? "지금 만들고 있는 판입니다. 배포된 모습은 위에서 버전을 고르세요." : "지금 만들고 있는 판입니다.", ""); return; }
+    var e = verEntry(DATA.id) || {};
+    setLine((DATA.label || e.label || DATA.id) + (DATA.released ? " · " + DATA.released + " 출시" : "") + " 때의 기록입니다.", "rel", e.note || "");
+  }
+  function apply(d){
+    DATA = d;
+    $("lede").innerHTML = d.lede || "";
+    $("lg-next").textContent = d.nextLabel || "다음 버전에서 바뀜";
+    document.documentElement.style.setProperty("--unit", (Number(d.unitWidth) > 0 ? Number(d.unitWidth) : 190) + "px");
+    if (verSel.value !== d.id) verSel.value = d.id;
+    buildNav(); describe();
+    var want = hashId();
+    if (want && !byId(want)) go((d.cases[0] || {}).id); else show(want || (d.cases[0] || {}).id);
+  }
+  function getJSON(u, again){
+    return fetch(u, {cache: "no-cache"}).then(function(r){ if (!r.ok) throw new Error(String(r.status)); return r.json(); }).catch(function(err){
+      if (again) throw err;
+      return new Promise(function(res){ setTimeout(res, 400); }).then(function(){ return getJSON(u, true); });
+    });
+  }
+  function pickVer(id){
+    var ticket = ++verTicket, e = verEntry(id);
+    if (id === "work" || !e) { apply(WORK); store.set("ver", "work"); return; }
+    if (LOADED[id]) { apply(LOADED[id]); store.set("ver", id); return; }
+    verSel.value = id; setLine(e.label + " 기록을 읽는 중…", "");
+    getJSON(e.file).then(function(d){
+      if (ticket !== verTicket) return;
+      if (!d || !Array.isArray(d.cases) || !d.cases.length) throw new Error("data");
+      d.id = e.id; if (!d.label) d.label = e.label; if (!d.released) d.released = e.released;
+      LOADED[e.id] = d; apply(d); store.set("ver", e.id);
+    }).catch(function(){
+      if (ticket !== verTicket) return;
+      apply(WORK); setLine(e.label + " 기록을 읽지 못해 작업 중 판을 보여 드립니다.", "err");
+    });
+  }
+  verSel.addEventListener("change", function(){ pickVer(verSel.value); });
+  verSel.options[0].textContent = WORK.label || "작업 중";
+  var savedVer = store.get("ver");
+  apply(WORK);
+  getJSON("versions/index.json").then(function(list){
+    if (!Array.isArray(list)) return;
+    VERS = list.filter(function(v){ return v && typeof v.id === "string" && v.id !== "work" && typeof v.file === "string" && typeof v.label === "string"; });
+    VERS.forEach(function(v){ var o = el("option", null, esc(v.label + (v.released ? " · " + v.released + " 출시" : ""))); o.value = v.id; verSel.appendChild(o); });
+    if (savedVer && savedVer !== "work" && verEntry(savedVer) && DATA.id === "work" && verTicket === 0) pickVer(savedVer); else if (DATA.id === "work") describe();
+  }).catch(function(){ /* 버전 목록이 없으면 작업 중 판만 */ });
+
+  // ── 배율 ── 흐름 그림만 키우고 줄인다(－/＋/맞춤, ⌘·Ctrl + 휠, ⌘·Ctrl + +/−/0). 값은 이 브라우저에만 남는다.
+  var canvas = document.querySelector(".canvas"), zoom = 1, STEPS = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2], zpct = $("zpct");
+  function setZoom(z){ zoom = Math.max(0.3, Math.min(3, z)); flow.style.zoom = zoom; zpct.textContent = Math.round(zoom * 100) + "%"; store.set("zoom", String(zoom)); }
+  function stepZoom(dir){
+    var i = STEPS.findIndex(function(v){ return v >= zoom - 0.001; }); if (i < 0) i = STEPS.length - 1;
+    var j = dir > 0 ? Math.min(STEPS.length - 1, (STEPS[i] > zoom + 0.001 ? i : i + 1)) : Math.max(0, (STEPS[i] < zoom - 0.001 ? i : i - 1));
+    setZoom(STEPS[j]);
+  }
+  function fitZoom(){ flow.style.zoom = 1; var w = flow.scrollWidth, box = canvas.clientWidth - 40; setZoom(w > 0 ? Math.max(0.3, Math.min(1, box / w)) : 1); }
+  $("zin").addEventListener("click", function(){ stepZoom(1); });
+  $("zout").addEventListener("click", function(){ stepZoom(-1); });
+  $("zfit").addEventListener("click", fitZoom);
+  canvas.addEventListener("wheel", function(e){ if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); setZoom(zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, {passive: false});
+  canvas.addEventListener("keydown", function(e){
+    if (!(e.ctrlKey || e.metaKey)) return;
+    if (e.key === "=" || e.key === "+") { e.preventDefault(); stepZoom(1); } else if (e.key === "-") { e.preventDefault(); stepZoom(-1); } else if (e.key === "0") { e.preventDefault(); setZoom(1); }
+  });
+  var z0 = parseFloat(store.get("zoom")); if (z0 > 0) setZoom(z0);
+
+  // ── PNG로 저장 ── 지금 경우의 흐름 그림 전체(가로로 숨은 부분 포함)를 그려 파일로 준다. html2canvas는 누를 때 처음 읽는다.
+  var saveBtn = $("save"), quality = $("quality"), h2cLoading = null;
+  var q0 = store.get("quality"); if (q0 === "1" || q0 === "2" || q0 === "3") quality.value = q0;
+  quality.addEventListener("change", function(){ store.set("quality", quality.value); });
+  function loadH2C(){
+    if (window.html2canvas) return Promise.resolve(window.html2canvas);
+    if (h2cLoading) return h2cLoading;
+    h2cLoading = new Promise(function(res, rej){
+      var sc = document.createElement("script");
+      sc.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+      sc.onload = function(){ res(window.html2canvas); }; sc.onerror = function(){ h2cLoading = null; rej(new Error("load")); };
+      document.head.appendChild(sc);
+    });
+    return h2cLoading;
+  }
+  function fileName(){
+    var c = byId(curCase), v = DATA.id === "work" ? "작업중" : DATA.id, d = new Date(), p = function(n){ return (n < 10 ? "0" : "") + n; };
+    return (document.title + " " + v + " " + (c ? c.name : "") + " " + d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate())).replace(/[\\\/:*?"<>|]/g, "-") + ".png";
+  }
+  function note(t){ saveBtn.textContent = t; setTimeout(function(){ saveBtn.textContent = "PNG로 저장"; saveBtn.disabled = false; }, 2200); }
+  saveBtn.addEventListener("click", function(){
+    saveBtn.disabled = true; saveBtn.textContent = "그리는 중… (" + quality.value + "배)";
+    var bg = getComputedStyle(canvas).backgroundColor, z = zoom;
+    Promise.all(waits).then(loadH2C).then(function(h2c){
+      flow.style.zoom = 1;
+      return h2c(flow, {scale: parseInt(quality.value, 10) || 2, backgroundColor: bg, useCORS: true, logging: false, x: -20, y: -20, width: flow.scrollWidth + 40, height: flow.scrollHeight + 40});
+    }).then(function(cv){
+      flow.style.zoom = z;
+      return new Promise(function(res){ cv.toBlob(res, "image/png"); });
+    }).then(function(blob){
+      if (!blob) throw new Error("blob");
+      var name = fileName();
+      // window.claude.use("downloads")는 Claude 아티팩트처럼 특정 게시 환경에만 있는 기능이다.
+      // 없거나, 부르다 실패하거나, save가 없으면 일반 링크 내려받기로 간다(일반 정적 호스팅은 늘 이쪽).
+      var use = Promise.resolve(null);
+      try { if (window.claude && window.claude.use) use = Promise.resolve(window.claude.use("downloads")).catch(function(){ return null; }); } catch (e) {}
+      return use.then(function(dl){
+        if (dl && dl.save) return dl.save({filename: name, data: blob}).then(function(){ note("저장했어요"); }, function(err){ note(err && err.code === "declined" ? "취소했어요" : "저장하지 못했어요"); });
+        var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000); note("저장했어요");
+      });
+    }).catch(function(){ flow.style.zoom = z; note("그리지 못했어요"); });
+  });
+})();
+</script>
+</body>
+</html>

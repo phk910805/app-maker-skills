@@ -1,0 +1,7 @@
+{
+  "name": "feature-spec-sheet",
+  "description": "기능명세서와 변경 이력을 md 정본으로 쓰고, 배포할 때 Google 시트(또는 엑셀) 탭으로 옮깁니다.",
+  "author": {
+    "name": "phk910805"
+  }
+}

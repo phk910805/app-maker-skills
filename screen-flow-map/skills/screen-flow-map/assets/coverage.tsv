@@ -1,0 +1,5 @@
+id	name	code	status	case	image	captured_build	note
+S2	서재	src/library/LibraryScreen.tsx	none	first-run,add-book	15-library.jpg,15-library-empty.jpg		상태 b 빈 서재(15-library-empty.jpg). 찍으면 status capture, captured_build에 그 빌드의 git 태그(예 v1.3)
+S3	책 검색	src/search/SearchScreen.tsx	none	add-book	15-search.jpg		페이지에 캡처 예정 자리만 있음. 다음 시뮬레이터 묶음에서 찍음
+T1	토스트 "서재에 담았어요"	src/library/useAddBook.ts	text	add-book			지금은 V() 글로만 있음. 2초 뒤 사라져 띄우는 실행 인자가 필요
+PM1	알림 권한 창	src/notify/askPermission.ts	drawn	first-run			OS가 띄움. 기기 연결 때 찍음

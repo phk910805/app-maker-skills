@@ -1,0 +1,7 @@
+{
+  "name": "crm-sheet",
+  "description": "CRM 캠페인·세그먼트·규칙·단계를 이벤트 이름으로 설계해 시트로 관리합니다.",
+  "author": {
+    "name": "phk910805"
+  }
+}

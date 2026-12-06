@@ -1,0 +1,16 @@
+{
+  "name": "all",
+  "description": "스킬 일곱을 한 번에 설치합니다.",
+  "author": {
+    "name": "phk910805"
+  },
+  "dependencies": [
+    "feature-spec-sheet",
+    "event-taxonomy-sheet",
+    "crm-sheet",
+    "qa-sheet",
+    "screen-flow-map",
+    "fresh-review",
+    "release-notes"
+  ]
+}

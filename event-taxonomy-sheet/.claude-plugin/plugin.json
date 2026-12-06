@@ -1,0 +1,7 @@
+{
+  "name": "event-taxonomy-sheet",
+  "description": "행동 기록 이벤트의 이름·프로퍼티·공통 프로퍼티를 설계하고, 배포할 때 텍소노미 시트로 옮깁니다.",
+  "author": {
+    "name": "phk910805"
+  }
+}
