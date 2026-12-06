@@ -241,6 +241,7 @@ def changed_past_entries(data: Path, releases: list) -> list[str] | None:
     except ValueError:
         return None
 
+    old_releases_all, releases_all = old_releases, releases  # 맨 위를 빼기 전 전체(이름 바뀜 안내에 씀)
     # 맨 위(가장 새) 배포는 "지금 배포"라 출시 전후로 고칠 수 있다(빌드 번호·배포일을 채우고 그림을 더하는 등).
     # 그 위에 새 배포가 올라오는 순간부터 지난 배포가 되어 고정된다. 맨 위는 버전으로 알아본다.
     def ver(r) -> str:
@@ -256,7 +257,13 @@ def changed_past_entries(data: Path, releases: list) -> list[str] | None:
     for name, o in before.items():
         n = now.get(name)
         if n is None:
-            changes.append(f"{name}: 지난 배포가 없어졌습니다.")
+            renamed_top = (old_releases_all and releases_all and key(old_releases_all[0]) == name
+                           and key(releases_all[0]) not in before)
+            if renamed_top:
+                changes.append(f"맨 위 배포 이름이 {name} → {key(releases_all[0])}로 바뀜. 새 배포를 더하려던 거라면 "
+                               f"{name}은 그대로 두고 그 위에 새 배포를 따로 더하세요. 이름만 고치려던 거라면 --allow-edit로 다시 돌리세요.")
+            else:
+                changes.append(f"{name}: 지난 배포가 자료 파일에서 없어졌습니다(지난 기록은 지우지 않습니다).")
             continue
         if o["date"] != n["date"]:
             changes.append(f"{name}: 배포일이 바뀜")
