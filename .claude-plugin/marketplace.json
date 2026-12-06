@@ -3,8 +3,13 @@
   "owner": {
     "name": "phk910805"
   },
-  "description": "앱 만드는 사람을 위한 기능명세서·이벤트 텍소노미·CRM·QA 시트, 화면 흐름 페이지, 코드 리뷰, 릴리즈 노트 스킬",
+  "description": "앱 만드는 사람을 위한 PRD, 기능명세서·이벤트 텍소노미·CRM·QA 시트, 화면 흐름 페이지, 코드 리뷰, 릴리즈 노트 스킬",
   "plugins": [
+    {
+      "name": "prd",
+      "source": "./prd",
+      "description": "기능을 만들지 정하기 전에 목표·된 사례와 안 된 사례·흐름도·결정 질문·성공 지표를 담은 PRD를 기능 하나에 md 하나로 씁니다."
+    },
     {
       "name": "feature-spec-sheet",
       "source": "./feature-spec-sheet",
@@ -43,7 +48,7 @@
     {
       "name": "all",
       "source": "./all",
-      "description": "스킬 일곱을 한 번에 설치합니다."
+      "description": "스킬 여덟을 한 번에 설치합니다."
     }
   ]
 }
