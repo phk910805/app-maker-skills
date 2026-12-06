@@ -1,10 +1,11 @@
 {
   "name": "all",
-  "description": "스킬 일곱을 한 번에 설치합니다.",
+  "description": "스킬 여덟을 한 번에 설치합니다.",
   "author": {
     "name": "phk910805"
   },
   "dependencies": [
+    "prd",
     "feature-spec-sheet",
     "event-taxonomy-sheet",
     "crm-sheet",
